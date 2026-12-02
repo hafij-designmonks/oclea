@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>oclea eye</title>
+<!-- Live eye for the footer CTA. Engine: random-eyes by rockbiter (random-eyes.vercel.app), run locally with ?intro=0&gui=0.
+     Two small local patches in assets/index-BBlOdKb3.js: the app is exposed as window.__eyeApp, and window.__bd overrides the backdrop colour. -->
+<script>
+  window.__bd = [60, 60, 60];          // blow the backdrop out to white; the page multiplies it away
+  // the page scrolls, not the eye: wheel never reaches the engine's zoom
+  addEventListener('wheel', (e) => { e.stopImmediatePropagation(); e.preventDefault();
+    try { const L = parent.lenis; L ? L.scrollTo(L.targetScroll + e.deltaY) : parent.scrollBy(0, e.deltaY); } catch (_) {} }, { capture: true, passive: false });
+</script>
+<script type="module" crossorigin src="assets/index-BBlOdKb3.js"></script>
+<link rel="stylesheet" crossorigin href="assets/index-WvMhlMbe.css">
+<style>html, body { background: #fff !important; } .intro-mask { display: none !important; } canvas { cursor: grab; } canvas:active { cursor: grabbing; }</style>
+</head>
+<body></body>
+</html>

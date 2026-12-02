@@ -1,0 +1,826 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Oclea</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/lenis.css">
+<style>
+  @font-face { font-family: "Neue Montreal"; src: url("fonts/neuemontreal-regular.otf"); font-weight: 400; }
+  @font-face { font-family: "Neue Montreal"; src: url("fonts/neuemontreal-medium.otf"); font-weight: 500; }
+  :root { --ink: #111; --bg: #E3E3E3; --muted: rgba(17,17,17,.58); --accent: #FF8A1F; --dark: #121212; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--ink); font-family: "Neue Montreal", sans-serif; -webkit-font-smoothing: antialiased; }
+  body { cursor: none; }
+  .label { font-size: 14px; line-height: 18px; opacity: .6; }
+  .body { font-size: 16px; line-height: 22px; }
+  .xl { font-size: clamp(120px, 13.9vw, 220px); line-height: .86; letter-spacing: -0.055em; font-weight: 400; }
+  .h2 { font-size: clamp(44px, 4.45vw, 72px); line-height: 1; letter-spacing: -0.035em; }
+  svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: block; }
+  .grain { position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .2; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .6 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>"); }
+
+  nav { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: 88px; padding: 0 40px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 24px; letter-spacing: -0.02em; font-weight: 500; }
+  .logo svg { width: 28px; height: 28px; flex: none; }
+  .logo span { line-height: 1; }
+  .links { display: flex; gap: 32px; font-size: 15px; }
+  .nav-r { justify-self: end; display: flex; gap: 24px; align-items: center; font-size: 15px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 500; }
+  .chip svg.i { width: 13px; height: 13px; transition: transform .4s cubic-bezier(.2,.7,.2,1); } .chip:hover svg.i { transform: translate(2px, -2px); }
+  .cta { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 500; }
+
+  section { position: relative; z-index: 2; }
+  /* hero: type sits in front of the pinned eye and scrolls past it */
+  .hero { height: 100vh; pointer-events: none; }
+  .hero .x1 { position: absolute; left: 96px; top: 104px; }
+  .hero .x2 { position: absolute; right: 40px; bottom: 40px; text-align: right; }
+  .hero .info { position: absolute; left: 40px; bottom: 56px; width: 340px; pointer-events: auto; }
+  .hero .info .body { color: var(--muted); margin-top: 8px; }
+  .hero .info .cta { margin-top: 24px; }
+  /* primary button: an eye. round inner corner, a tail at the outer corner, the upper lid drawn a shade deeper
+     and a fine waterline along the lower lid; flat colour, no glow */
+  .cta.eye { position: relative; width: 250px; height: 76px; padding: 0 6px 0 0; background: none; border-radius: 0; justify-content: center; gap: 12px; color: #fff;
+    --eb: var(--accent); --lid: #C2590B; --low: rgba(255,255,255,.42); }
+  .cta.eye .eb { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .eb-body { fill: var(--eb); } .eb path { vector-effect: non-scaling-stroke; }
+  .eb-lid { fill: none; stroke: var(--lid); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .eb-low { fill: none; stroke: var(--low); stroke-width: 1; stroke-linecap: round; }
+  .cta.eye > span, .cta.eye > svg.i { position: relative; }
+  .cta.eye svg.long { width: 22px; height: 22px; stroke-width: 1.4; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+  .cta.eye:hover svg.long { transform: translateX(4px); }
+  .hero .meta { position: absolute; right: 40px; top: 128px; text-align: right; }
+
+  /* inside the eye: pinned while the eye peels and opens */
+  .inside { height: 420vh; }
+  .inside .pin { position: sticky; top: 0; height: 100vh; overflow: hidden; pointer-events: none; }
+  .inside .t { position: absolute; top: 140px; transition: opacity 1s ease, transform 1.1s cubic-bezier(.2,.7,.2,1), filter 1s ease; opacity: 0; transform: translateY(28px); filter: blur(10px); }
+  .inside .t.on { opacity: 1; transform: none; filter: none; }
+  .inside .t.l { left: 40px; } .inside .t.r { right: 40px; text-align: right; }
+  .inside .step { position: absolute; left: 40px; bottom: 40px; display: flex; gap: 32px; }
+  .inside .step span { font-size: 14px; opacity: .35; transition: opacity .6s; }
+  .inside .step span.on { opacity: 1; }
+  #lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .co { position: absolute; width: 240px; opacity: 0; filter: blur(8px); transition: opacity .8s ease, filter .8s ease; }
+  .co.on { opacity: 1; filter: none; }
+  .co .body { font-weight: 500; margin-top: 2px; }
+  .co .s { font-size: 14px; line-height: 18px; color: var(--muted); margin-top: 4px; }
+  .co-panel { position: absolute; right: 40px; top: calc(50% - 150px); width: 260px; /* top row lines up with the legend's first row */ opacity: 0; filter: blur(8px); transition: opacity .8s ease, filter .8s ease; }
+  .co-panel.on { opacity: 1; filter: none; }
+  .co-panel .pd { margin-top: 16px; font-size: 52px; line-height: 48px; letter-spacing: -0.02em; }
+  .co-panel .pn { margin-top: 8px; font-size: 15px; line-height: 18px; }
+  .co-panel .ps { margin-top: 2px; font-size: 15px; line-height: 18px; color: var(--muted); }
+  .co-panel img { display: block; height: 220px; width: auto; margin: 24px 0 0 -20px; }
+  .co-panel .pf { display: inline-flex; gap: 8px; align-items: center; margin-top: 24px; padding-top: 14px; border-top: 1px solid rgba(17,17,17,.16); width: 100%; font-size: 15px; }
+  .co-panel .pf svg { margin-left: auto; }
+
+  /* nav flips to light while it sits over a dark section */
+  nav, nav .chip { transition: color .5s ease, background-color .5s ease; }
+  nav.inv { color: #fff; } nav.inv .chip { background: #fff; color: var(--ink); }
+
+  /* Sofi type scale for the lower page: 104 display, 52 card name, 36 tile copy, 13 editorial description */
+  .d104 { font-size: 104px; line-height: .9; letter-spacing: -0.045em; font-weight: 400; }
+  .d52 { font-size: 52px; line-height: 1; letter-spacing: -0.035em; font-weight: 400; }
+  .d36 { font-size: 36px; line-height: 1.03; letter-spacing: -0.03em; font-weight: 400; }
+  .ed { font-size: 13px; line-height: 16px; letter-spacing: -0.01em; font-weight: 500; }
+
+  /* 06 the range: Sofi capsule section, card sizes taken 1:1 from the reference */
+  .range { background: var(--dark); color: #fff; padding: 120px 44px 80px; }
+  .range .head { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 17px; align-items: last baseline; margin-bottom: 96px; }
+  .range .head .d104 { grid-column: 1 / 3; }
+  .range .head .ed { grid-column: 3; width: 330px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; } /* two rows of three */
+  .card { height: 510px; background: #1C1C1C; border-radius: 4px; padding: 29px; display: flex; flex-direction: column; overflow: hidden; color: #fff; }
+  .card .sub { display: flex; justify-content: space-between; margin-top: 14px; }
+  .card .img { flex: 1; position: relative; margin: 20px 0; }
+  .card .par { position: absolute; inset: 0; }
+  .card .img img { position: absolute; height: 128%; top: -12%; left: 50%; translate: -50% 0; width: auto; transition: transform 1s cubic-bezier(.2,.7,.2,1); }
+  .card .foot { border-top: 1px solid rgba(255,255,255,.2); padding: 16px 0 0; /* the footer's .foot padding must not leak into the card */ display: grid; grid-template-columns: 1fr 1fr 18px; align-items: center; }
+  .card .foot .k { opacity: .6; margin-right: 6px; font-weight: 400; }
+  .card .foot svg { width: 16px; height: 16px; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  .card:hover .img img { transform: translateY(-10px) scale(1.03); }
+  .card:hover .foot svg { transform: translateX(4px); }
+
+
+  /* 07b proof: 12-column grid (98px cols, 16px gutters). photo cols 1-4 beside the result cols 6-12;
+     the result's figure top sits on the photo's top edge and its last rule on the photo's bottom edge */
+  .proof { padding: 140px 44px 120px; }
+  .pf-g12 { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 16px; }
+  .pf-g7 { display: grid; grid-template-columns: repeat(6, 1fr); column-gap: 16px; }
+  .pf-head { align-items: end; }
+  .pf-head .d120 { grid-column: 1 / 10; white-space: nowrap; }
+  .pf-head .pf-note { grid-column: 10 / 13; padding-bottom: 4px; }
+  .pf-rule { margin-top: 72px; border-top: 1px solid var(--ink); }
+  .pf-body { margin-top: 48px; align-items: stretch; }
+  .pf-ph { grid-column: 1 / 7; margin: 0 0 0 -44px; }
+  .pf-ph .fr { aspect-ratio: 1.254; border-radius: 0 16px 16px 0; overflow: hidden; }
+  .pf-ph .fr img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pf-res { grid-column: 7 / 13; display: flex; flex-direction: column; padding-left: 40px; }
+  .pf-hero { margin-left: -12px; font-size: 280px; line-height: 236px; letter-spacing: -0.035em; }
+  .pf-mean { margin-top: 32px; align-items: start; }
+  .pf-dots { grid-column: 1 / 3; display: flex; gap: 6px; padding-top: 5px; }
+  .pf-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(17,17,17,.3); }
+  .pf-dots i.on { background: var(--accent); border-color: var(--accent); }
+  .pf-mean .txt { grid-column: 3 / 7; }
+  .pf-mean .s20 { max-width: 440px; font-size: 20px; line-height: 22px; letter-spacing: -0.02em; }
+  .pf-mean .label { display: block; margin-top: 12px; }
+  .pf-facts { margin-top: auto; }
+  .pf-facts .row { padding: 16px 0; border-top: 1px solid rgba(17,17,17,.16); align-items: baseline; }
+  .pf-facts .row:last-child { border-bottom: 1px solid rgba(17,17,17,.16); }
+  .pf-facts .d36 { grid-column: 1 / 3; white-space: nowrap; }
+  .pf-facts .t { grid-column: 3 / 7; color: var(--muted); }
+
+  /* 07c member stories: the rating up front, then three members. each card's jar rises out of its top edge,
+     the middle story leads in dark; every card ends with the member's before -> after eye-check score */
+  .quote { position: relative; padding: 120px 44px 40px; overflow-x: clip; }  /* the waiting cards sit off to the sides */
+  .tv-g12 { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 16px; align-items: end; }
+  .tv-big { grid-column: 1 / 7; display: flex; align-items: flex-end; gap: 28px; }
+  .tv-big .d120 { margin-bottom: -12px; }
+  .tv-big .meta { padding-bottom: 6px; } .tv-big .meta .label { display: block; margin-top: 10px; }
+  .tv-note { grid-column: 10 / 13; }
+  .tv-stars { display: inline-flex; gap: 3px; } .tv-stars svg { width: 14px; height: 14px; fill: currentColor; }
+  /* a carousel of member cards: the selected story sits in the middle, dark and taller, its jar turning slowly;
+     the neighbours wait either side. click a card, use the arrows, or let it move on by itself every 7s */
+  .tv-ctl { grid-column: 10 / 13; display: flex; justify-content: space-between; align-items: center; margin-top: 28px; }
+  .tv-ctl .arrows { display: flex; gap: 8px; }
+  .tv-ctl button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(17,17,17,.2); background: none; color: var(--ink); display: grid; place-items: center; cursor: none; transition: background .3s, color .3s; }
+  .tv-ctl button:hover { background: var(--ink); color: #fff; }
+  .tv-ctl svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .tv-ctl .bar { flex: 1; height: 1px; margin: 0 20px; background: rgba(17,17,17,.2); position: relative; }
+  .tv-ctl .bar i { position: absolute; left: 0; top: -1px; height: 3px; width: 0; background: var(--ink); }
+  .tv-cards { position: relative; margin-top: 120px; height: calc(var(--cw, 440px) * .98 + 10px); }
+  .tv-card { position: absolute; left: 0; bottom: 0; width: var(--cw, 440px); height: calc(var(--cw, 440px) * .82); border-radius: 16px; background: #EFEFEF; color: var(--ink); padding: 24px;
+    display: flex; flex-direction: column; cursor: none; will-change: transform;
+    transition: transform .9s cubic-bezier(.2,.7,.2,1), height .7s cubic-bezier(.2,.7,.2,1), background .6s ease, color .6s ease, opacity .6s ease; }
+  .tv-card.sel { height: calc(var(--cw, 440px) * .96); background: #121212; color: #F3EEE8; }
+  .tv-card.far { opacity: 0; pointer-events: none; }
+  .tv-card.jump { transition: none; }
+  .tv-jar { position: absolute; right: 22px; top: -86px; width: 96px; aspect-ratio: 254 / 369; transition: width .7s cubic-bezier(.2,.7,.2,1), top .7s cubic-bezier(.2,.7,.2,1); }
+  .tv-card.sel .tv-jar { width: 116px; top: -100px; }
+  .tv-jar i { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 1500% 600%; background-position: 0 0; }
+  .tv-top { display: flex; gap: 14px; align-items: center; padding-right: 130px; }
+  .tv-top .av { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex: none; }
+  .tv-top .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tv-top .label { display: block; margin-top: 6px; transition: color .6s; }
+  .tv-s20 { font-size: 20px; line-height: 22px; letter-spacing: -0.02em; }
+  .tv-q { margin-top: 28px; font-size: 20px; line-height: 22px; letter-spacing: -0.02em; transition: font-size .6s ease, line-height .6s ease; }
+  .tv-card.sel .tv-q { font-size: 36px; line-height: 32px; }
+  .tv-metric { margin-top: auto; padding-top: 18px; border-top: 1px solid rgba(17,17,17,.16); display: flex; justify-content: space-between; align-items: baseline; transition: border-color .6s; }
+  .tv-metric b { font-weight: 500; color: var(--accent); }
+  .tv-card.sel .label { color: rgba(243,238,232,.55); opacity: 1; } .tv-card.sel .tv-metric { border-color: rgba(243,238,232,.16); }
+
+  /* 08–09 one continuous brand gradient (Hematogenix-style) carries the specialists section, the CTA and the footer */
+  /* quote → specialists: Kairo gradient reveal, the marigold rises from the bottom on a soft arch */
+  .horizon { position: relative; height: 140vh; margin: -22vh 0 -47vh; } /* starts under the stories, so the colour rises behind their last cards */
+  .quote { z-index: 3; }
+  .hz-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+  #hzReveal { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* specialists → footer: a living gradient (drifting colour pools) under static grain */
+  .grad { position: relative; overflow: clip; }
+  .gfwrap { position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; z-index: 0; pointer-events: none; }
+  #gfield { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* one viewport-fixed grain for the warm part of the page: static, its strength follows the scroll, so it never seams */
+  .wgrain { position: fixed; inset: 0; z-index: 49; pointer-events: none; opacity: 0; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .grad > section, .grad > footer { z-index: 3; } .gfwrap { z-index: 2; }
+
+  /* 08 made by eye specialists: bio + the concerns it helps with, each paired with a photo of that moment */
+  .team { position: relative; height: 1180px; }
+  .team .d104 { position: absolute; left: 36.111vw; top: 170px; }
+  .team .col { position: absolute; top: 470px; }
+  .team .bio { left: 44px; width: 320px; } .team .help { left: 36.111vw; width: 440px; }
+  .lab { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .lab span { opacity: .7; } .lab i { flex: 1; height: 1px; background: rgba(17,17,17,.3); }
+  .team .bio .body { color: rgba(17,17,17,.78); }
+  .help a { display: grid; grid-template-columns: 44px 1fr 16px; align-items: center; height: 40px; font-size: 16px; font-weight: 500; transition: opacity .4s ease; }
+  .help a .n { font-size: 13px; opacity: .6; font-weight: 400; }
+  .help a svg { transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+  .help:hover a { opacity: .45; } .help a:hover, .help a.hi { opacity: 1; } .help a:hover svg, .help a.hi svg { transform: translateX(4px); }
+  .ph { position: absolute; margin: 0; transition: opacity .5s ease; }
+  /* clear-case frame: 3px white edge at 25%, soft radius, a fine inner highlight and a diagonal gloss (no shadow) */
+  .ph .fr { position: relative; display: block; padding: 3px; border-radius: 8px; background: rgba(255,255,255,.25); overflow: hidden; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+  .ph .fr::after { content: ""; position: absolute; inset: 3px; border-radius: 5px; pointer-events: none;
+    border: 1px solid rgba(255,255,255,.35);
+    background: linear-gradient(118deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.06) 28%, rgba(255,255,255,0) 42%, rgba(255,255,255,0) 78%, rgba(255,255,255,.1) 100%); }
+  .ph img { display: block; width: 100%; height: auto; border-radius: 5px; }
+  .ph .n { display: block; margin-top: 8px; }
+  .team.bare .ph .fr { padding: 0; background: none; } .team.bare .ph .fr::after { display: none; }
+  .team.hov .ph { opacity: .3; } .team.hov .ph.hi { opacity: 1; } .ph.hi .fr { transform: scale(1.04); }
+
+  /* 09 footer CTA: a live eye (random-eyes engine in a frame) looks at you; thin rings frame the gaze */
+  .cz { position: relative; height: 100vh; min-height: 860px; }
+  .cz .bands { position: absolute; inset: 0; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }
+  .cz .bands::before { content: ""; position: absolute; inset: -200px; background: repeating-linear-gradient(118deg, rgba(255,240,222,0) 0 140px, rgba(255,240,222,.14) 210px, rgba(255,240,222,0) 290px 420px); filter: blur(28px); }
+  /* the engine renders on white; multiply drops the white into the page gradient, the mask feathers the frame edge */
+  .cz { --bx: 428px; --by: 470px; }
+  .czglass { position: absolute; left: calc(var(--bx) - 500px); top: calc(var(--by) - 520px); width: 1000px; height: 1000px; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+  .eyewrap.on + .czglass, .eyewrap.on ~ .czgrain { opacity: 1; }
+  /* static grain held inside the bubble, so the water reads as a real, slightly textured surface */
+  .czgrain { position: absolute; left: calc(var(--bx) - 430px); top: calc(var(--by) - 450px); width: 860px; height: 860px; pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
+    mix-blend-mode: overlay; -webkit-mask-image: radial-gradient(circle 400px at 50% 50%, #000 70%, transparent); mask-image: radial-gradient(circle 400px at 50% 50%, #000 70%, transparent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .eyewrap.on ~ .czgrain { opacity: .55; }
+  .eyewrap { position: absolute; left: calc(var(--bx) - 550px); top: calc(var(--by) - 450px); width: 1100px; height: 900px; mix-blend-mode: multiply; opacity: 0; transition: opacity 1.2s ease;
+    -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent); mask-image: radial-gradient(closest-side, #000 82%, transparent); }
+  .eyewrap.on { opacity: 1; }
+  /* the section must not form its own layer, or multiply has nothing to blend with; its children sit above the gradient instead */
+  .grad > #cz { z-index: auto; } #cz > * { z-index: 3; }
+  .eyewrap iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+    .cz-txt { position: absolute; right: 46px; top: calc(50% - 200px); width: max-content; z-index: 4; }
+  .cz .copy { font-size: 148px; line-height: 129px; letter-spacing: -0.035em; }
+  .cz-desc { width: 340px; margin: 56px 0 0 50%; font-size: 20px; line-height: 24px; letter-spacing: -0.02em; color: rgba(17,17,17,.72); }
+  .cz-txt .cta { margin: 32px 0 0 calc(50% - 4px); }
+    .cz .cta.eye { --eb: var(--ink); --lid: #000; --low: rgba(255,255,255,.24); }
+  .foot { position: relative; padding: 40px 44px 32px; }
+  .foot .top { display: grid; grid-template-columns: 252px repeat(3, 1fr) 340px; gap: 0 32px; }
+  .foot .brand .ed { margin-top: 16px; width: 220px; opacity: .7; }
+  .foot h6 { font: 500 13px/16px "Neue Montreal", sans-serif; opacity: .6; margin-bottom: 16px; }
+  .foot .top a { display: block; font-size: 16px; line-height: 30px; }
+  .foot form { display: flex; border-bottom: 1px solid rgba(17,17,17,.4); height: 44px; align-items: center; }
+  .foot input { flex: 1; background: none; border: 0; outline: 0; font: 400 16px "Neue Montreal", sans-serif; color: var(--ink); }
+  .foot input::placeholder { color: rgba(17,17,17,.55); }
+  .foot button { background: none; border: 0; color: var(--ink); cursor: none; display: grid; place-items: center; width: 32px; height: 32px; }
+  .foot .bar { margin-top: 72px; padding-top: 16px; border-top: 1px solid rgba(17,17,17,.2); display: grid; grid-template-columns: 1fr auto 1fr; }
+  .foot .bar span:nth-child(2) { opacity: .7; } .foot .bar span:last-child { justify-self: end; display: flex; gap: 24px; }
+
+  /* blur-up reveal */
+  .rv { opacity: 0; transform: translateY(28px); filter: blur(10px); transition: opacity 1s ease, transform 1.1s cubic-bezier(.2,.7,.2,1), filter 1s ease; }
+  .rv.on { opacity: 1; transform: none; filter: none; }
+
+  .dot { position: fixed; z-index: 60; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+
+  /* ===== type system after sofihealth.com (measured at 1440): one Medium face, lowercase voice,
+     leading under 1, tracking that tightens with size (-0.035em >=100px, -0.02em 20-52px, -0.005em at 15px).
+     Sofi sets Helvetica Now Display Medium; Neue Montreal Medium stands in until that font is installed. ===== */
+  html, body { font-family: "Helvetica Now Display", "Neue Montreal", sans-serif; font-weight: 500; text-transform: lowercase; }
+  input, button { font-family: inherit; font-weight: 500; text-transform: lowercase; }
+  .xl { font-size: 330px; line-height: 290px; letter-spacing: -0.04em; font-weight: 500; }        /* sofi pod */
+  .d104 { font-size: 120px; line-height: 100px; letter-spacing: -0.035em; font-weight: 500; }      /* sofi capsules */
+  .d120 { font-size: 120px; line-height: 100px; letter-spacing: -0.035em; font-weight: 500; }      /* section headline, same as .d104 */
+  .pf-hero { font-weight: 500; }
+  .h2, .inside .t { font-size: 52px; line-height: 48px; letter-spacing: -0.02em; font-weight: 500; } /* long life */
+  .d52 { font-size: 52px; line-height: 48px; letter-spacing: -0.02em; font-weight: 500; }
+  .d36 { font-size: 36px; line-height: 32px; letter-spacing: -0.02em; font-weight: 500; }
+  .body, .ed, .co .s, .co .body { font-size: 15px; line-height: 18px; letter-spacing: -0.005em; font-weight: 500; }
+  .label, .inside .step span, .help a .n, .team .n, .card .foot .k { font-size: 14px; line-height: 14px; letter-spacing: 0; font-weight: 500; }
+  .links, .nav-r { font-size: 16px; }
+  .chip, .cta { font-size: 14px; line-height: 14px; font-weight: 500; }
+  .help a { font-size: 15px; }
+  .foot h6 { font: 500 14px/14px "Helvetica Now Display", "Neue Montreal", sans-serif; }
+  .foot .top a { font-size: 15px; line-height: 18px; margin-bottom: 10px; }
+  .foot input { font: 500 15px "Helvetica Now Display", "Neue Montreal", sans-serif; }
+</style></head><body>
+<canvas id="gl"></canvas>
+<nav>
+  <div class="logo" id="logo"></div>
+  <div class="links"><span>Science</span><span>Formula</span><span>Routine</span><span>Reviews</span></div>
+  <div class="nav-r"><span>Cart (0)</span><span class="chip">Take the eye check <svg class="i" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></div>
+</nav>
+<main>
+  <section class="hero">
+    <div class="xl x1">Feed your</div>
+    <div class="meta"><div class="label">Look around</div><div class="body">It follows you</div></div>
+    <div class="info"><div class="label">Daily eye nutrition</div><div class="body">Marigold, bilberry and omega-3, dosed for the parts of the eye they feed.</div><span class="cta eye"><svg class="eb" viewBox="0 0 240 64" preserveAspectRatio="none" aria-hidden="true"><path class="eb-body" d="M8 36 C 40 8, 150 2, 222 24 C 228 26, 233 28, 237 30 C 228 31, 221 33, 215 36 C 160 60, 50 62, 8 36 Z"/><path class="eb-lid" d="M9 35 C 42 7, 150 1, 223 24 L 236 30"/><path class="eb-low" d="M28 44 C 74 57, 160 55, 208 39"/></svg><span>Shop the routine</span><svg class="i long" viewBox="0 0 24 24"><path d="M18 8L22 12L18 16"/><path d="M2 12H22"/></svg></span></div>
+    <div class="xl x2">sight.</div>
+  </section>
+  <section class="inside" id="inside">
+    <div class="pin">
+      <div class="t l h2" id="t1">Six muscles,<br>one lens,<br>one filter.</div>
+      <div class="t r h2" id="t2">Every part<br>fed by<br>the formula.</div>
+      <svg id="lines"></svg>
+      <div id="cos"></div>
+      <div class="step"><span id="s1">Turn</span><span id="s2">Peel</span><span id="s3">Open</span></div>
+    </div>
+  </section>
+  <section class="range" id="range">
+    <div class="head"><div class="d104 rv">the oclea range</div><div class="ed rv">three ways in, the same five nutrients. each form is dosed for the part of the eye it feeds. start with one, or take the full routine for thirty days.</div></div>
+    <div class="cards">
+      <a class="card rv"><div class="d52">softgels</div><div class="sub ed"><span>lat.// tagetes erecta</span><span>filter</span></div>
+        <div class="img"><div class="par"><img src="img/products/softgels.png?v=blender5" alt="Oclea marigold softgels jar"></div></div>
+        <div class="foot ed"><span><span class="k">target:</span>macula</span><span><span class="k">lutein:</span>10 mg</span><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></a>
+      <a class="card rv"><div class="d52">night drops</div><div class="sub ed"><span>lat.// vaccinium myrtillus</span><span>dusk</span></div>
+        <div class="img"><div class="par"><img src="img/products/drops.png?v=blender5" alt="Oclea bilberry night drops bottle"></div></div>
+        <div class="foot ed"><span><span class="k">target:</span>night vision</span><span><span class="k">anthocyanins:</span>80 mg</span><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></a>
+      <a class="card rv"><div class="d52">tear mist</div><div class="sub ed"><span>omega-3 · dha</span><span>screens</span></div>
+        <div class="img"><div class="par"><img src="img/products/mist.png?v=blender5" alt="Oclea omega tear mist bottle"></div></div>
+        <div class="foot ed"><span><span class="k">target:</span>tear film</span><span><span class="k">relief in:</span>&lt;2 min</span><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></a>
+          <a class="card rv"><div class="d52">lens tablets</div><div class="sub ed"><span>vitamin c · e</span><span>mornings</span></div>
+        <div class="img"><div class="par"><img src="img/products/tablets.png?v=blender5" alt="Oclea lens tablets tube"></div></div>
+        <div class="foot ed"><span><span class="k">target:</span>lens</span><span><span class="k">vitamin c:</span>250 mg</span><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></a>
+      <a class="card rv"><div class="d52">daylight gummies</div><div class="sub ed"><span>lutein · zinc</span><span>daytime</span></div>
+        <div class="img"><div class="par"><img src="img/products/gummies.png?v=blender5" alt="Oclea daylight gummies jar"></div></div>
+        <div class="foot ed"><span><span class="k">target:</span>fovea</span><span><span class="k">zinc:</span>8 mg</span><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></a>
+      <a class="card rv"><div class="d52">the routine</div><div class="sub ed"><span>all five nutrients</span><span>30 days</span></div>
+        <div class="img"><div class="par"><img src="img/products/kit.png?v=blender5" alt="Oclea thirty-day routine box"></div></div>
+        <div class="foot ed"><span><span class="k">target:</span>whole eye</span><span><span class="k">saves:</span>20%</span><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></a>
+</div>
+  </section>
+
+
+  <section class="proof" id="proof">
+    <div class="pf-g12 pf-head rv">
+      <div class="d120">we measure the change<br>before you notice it</div>
+      <p class="body pf-note">what the weekly eye check has shown across members on the full routine, refreshed every quarter.</p>
+    </div>
+    <div class="pf-rule"></div>
+    <div class="pf-g12 pf-body">
+      <figure class="pf-ph rv">
+        <div class="fr"><img src="img/photos/eye-side.jpg" alt="Sunlight across the side of an eye"></div>
+      </figure>
+      <div class="pf-res rv">
+        <div class="pf-hero" id="pfHero">2.4x</div>
+        <div class="pf-g7 pf-mean">
+          <div class="pf-dots" aria-label="6 in 10 members"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="txt"><p class="s20">more macular pigment, measured in six of every ten members</p><span class="label">macular pigment, twelve weeks on the full routine</span></div>
+        </div>
+        <div class="pf-facts">
+          <div class="pf-g7 row"><span class="d36">18k</span><span class="t body">members on the thirty-day routine</span></div>
+          <div class="pf-g7 row"><span class="d36">3,200 hrs</span><span class="t body">of clinical review behind every dose</span></div>
+          <div class="pf-g7 row"><span class="d36">5</span><span class="t body">nutrients, each dosed for the part of the eye it feeds</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="quote" id="quote">
+    <div class="tv-g12">
+      <div class="tv-big rv"><div class="d120">4.8</div><div class="meta"><span class="tv-stars" aria-label="4.8 out of 5"><svg viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg><svg viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg><svg viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg><svg viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg><svg viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg></span><span class="label">from 2,140 verified members</span></div></div>
+      <p class="body tv-note rv">what members say after thirty days on the routine. every review comes with their weekly eye check.</p>
+      <div class="tv-ctl rv"><span class="label" id="tvCount">01 / 05</span><span class="bar"><i id="tvBar"></i></span><span class="arrows"><button type="button" id="tvPrev" aria-label="Previous story"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" id="tvNext" aria-label="Next story"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></span></div>
+    </div>
+    <div class="tv-cards" id="tvCards"></div>
+  </section>
+
+  <section class="horizon" id="horizon"><div class="hz-pin"><canvas id="hzReveal" aria-hidden="true"></canvas></div></section>
+  <div class="grad" id="grad">
+  <div class="gfwrap" id="gfwrap"><canvas id="gfield" aria-hidden="true"></canvas></div>
+  <section class="team" id="team">
+    <div class="d104 rv">made by eye<br>specialists</div>
+    <div class="col bio rv"><div class="lab ed"><span>Our team</span><i></i></div>
+      <div class="body">Ophthalmologists, optometrists and nutrition scientists choose every dose from clinical data, then check it against what members report each week.</div></div>
+    <div class="col help rv"><div class="lab ed"><span>Where it helps</span><i></i></div>
+      <a data-i="0"><span class="n">01</span>Screen fatigue<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      <a data-i="1"><span class="n">02</span>Dry, tired eyes<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      <a data-i="2"><span class="n">03</span>Glare after dark<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      <a data-i="3"><span class="n">04</span>Bright sun and blue light<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      <a data-i="4"><span class="n">05</span>Seeing in low light<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+    <figure class="ph" data-i="0" data-s=".1" style="left:3.056vw; top:140px; width:25.000vw"><span class="fr"><img src="img/photos/face-calm.jpg" alt="A calm young man looking into the camera"></span><span class="n ed">01</span></figure>
+    <figure class="ph" data-i="1" data-s=".16" style="left:81.250vw; top:470px; width:15.694vw"><span class="fr"><img src="img/photos/face-spectrum.jpg" alt="A calm face with a band of light spectrum falling across the eye" style="aspect-ratio:5 / 6; object-fit:cover"></span><span class="n ed">02</span></figure>
+    <figure class="ph" data-i="2" data-s=".06" style="left:81.944vw; top:96px; width:14.583vw"><span class="fr"><img src="img/photos/eyes-glare.jpg" alt="A streak of cold light across an eye in the dark"></span><span class="n ed">03</span></figure>
+    <figure class="ph" data-i="3" data-s=".12" style="left:9.028vw; top:820px; width:18.056vw"><span class="fr"><img src="img/photos/eyes-sun.jpg" alt="Sunlight in a woman's eye" style="aspect-ratio:1 / 1; object-fit:cover"></span><span class="n ed">04</span></figure>
+    <figure class="ph" data-i="4" data-s=".2" style="left:68.056vw; top:860px; width:15.972vw"><span class="fr"><img src="img/photos/eyes-pupil.jpg" alt="A wide open pupil in black and white"></span><span class="n ed">05</span></figure>
+  </section>
+
+  <section class="cz" id="cz">
+    <div class="bands"></div>
+    <div class="eyewrap" id="eyewrap"></div>
+    <canvas class="czglass" id="czglass" aria-hidden="true"></canvas>
+    <div class="czgrain" aria-hidden="true"></div>
+    <div class="cz-txt">
+      <div class="copy rv">start your<br>thirty-day routine</div>
+      <p class="cz-desc rv">five nutrients for the parts of the eye that work hardest, in one daily routine. check your eyes every week and keep what works.</p>
+      <span class="cta eye" id="czcta"><svg class="eb" viewBox="0 0 240 64" preserveAspectRatio="none" aria-hidden="true"><path class="eb-body" d="M8 36 C 40 8, 150 2, 222 24 C 228 26, 233 28, 237 30 C 228 31, 221 33, 215 36 C 160 60, 50 62, 8 36 Z"/><path class="eb-lid" d="M9 35 C 42 7, 150 1, 223 24 L 236 30"/><path class="eb-low" d="M28 44 C 74 57, 160 55, 208 39"/></svg><span>Shop the routine</span><svg class="i long" viewBox="0 0 24 24"><path d="M18 8L22 12L18 16"/><path d="M2 12H22"/></svg></span>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="top">
+      <div class="brand"><div class="logo" id="logo2"></div><div class="ed">daily nutrition for the parts of the eye that do the most work.</div></div>
+      <div><h6>Shop</h6><a>Softgels</a><a>Night drops</a><a>Tear mist</a><a>The routine</a></div>
+      <div><h6>Learn</h6><a>Science</a><a>Formula</a><a>Eye guides</a><a>Reviews</a></div>
+      <div><h6>Help</h6><a>Eye check</a><a>Subscriptions</a><a>Shipping</a><a>Contact</a></div>
+      <div><h6>Eye notes, once a month</h6><form onsubmit="return false"><input type="email" placeholder="Email address" aria-label="Email address"><button aria-label="Subscribe"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></form></div>
+    </div>
+    <div class="bar ed"><span>© 2026 oclea</span><span>Supplements support eye health. They don't replace an eye exam.</span><span><a>Privacy</a><a>Terms</a></span></div>
+  </footer>
+  </div>
+</main>
+<div class="grain"></div>
+<div class="wgrain"></div>
+<div class="dot" id="dot"></div>
+<script type="module">
+import * as THREE from './lib/three.module.js';
+import Lenis from './lib/lenis.mjs';
+import { logoSVG } from './lib/fibres.js';
+const { buildScene, buildEye, poseEye, upgradeEye } = await import('./lib/anatomy.js?' + Date.now());
+const { GLTFLoader } = await import('./lib/GLTFLoader.js');
+const { createGlass } = await import('./lib/glass.js?' + Date.now());
+document.getElementById('logo').innerHTML = logoSVG() + '<span>oclea</span>';
+document.getElementById('logo2').innerHTML = logoSVG() + '<span>oclea</span>';
+const alignLogo = (el) => { const t = el.querySelector('span'), cs = getComputedStyle(t), c = document.createElement('canvas').getContext('2d');
+  c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const m = c.measureText('oclea'), x = c.measureText('x');
+  const box = t.getBoundingClientRect(), base = box.top + (box.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+  const sv = el.querySelector('svg'); sv.style.transform = ''; const sb = sv.getBoundingClientRect();
+  sv.style.transform = `translateY(${(base - x.actualBoundingBoxAscent / 2 - (sb.top + sb.height / 2)).toFixed(2)}px)`; };
+document.fonts.ready.then(() => ['logo', 'logo2'].forEach((i) => alignLogo(document.getElementById(i))));
+
+const lenis = new Lenis({ lerp: .075, smoothWheel: true, wheelMultiplier: .9 });
+window.lenis = lenis;
+
+const canvas = document.getElementById('gl');
+const { renderer, scene, cam } = buildScene(canvas, { w: innerWidth, h: innerHeight });
+scene.background = new THREE.Color('#E3E3E3');
+const E = buildEye(); scene.add(E.eye);
+new GLTFLoader().load('models/eye.glb?' + Date.now(), (g) => upgradeEye(E, g));
+const G = createGlass(); scene.add(G.mesh);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); canvas.style.width = '100vw'; canvas.style.height = '100vh';
+  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const $ = (i) => document.getElementById(i);
+const C = [
+  ['cornea', 'Cornea + tear film', 'Omega-3 DHA 250 mg', 'Keeps the surface wet and clear.', [0, .3, 0]],
+  ['iris', 'Iris + pupil', 'Bilberry 80 mg', 'Supports low-light vision.', [.3, .2, 0]],
+  ['lens', 'Lens', 'Vitamin C + E', 'Antioxidants for a clear lens.', [0, -.25, 0]],
+  ['retina', 'Macula', 'Lutein 10 mg + Zeaxanthin 2 mg', 'The filter for blue light.', [-.6, -.45, -.3]],
+  ['nerve', 'Optic nerve', 'Vitamin A 900 µg', 'Turns light into signal.', [0, 0, -.3]],
+];
+const NS = 'http://www.w3.org/2000/svg';
+const els = C.map(([, a, b, s]) => { const d = document.createElement('div'); d.className = 'co';
+  d.innerHTML = `<div class="label">${a}</div><div class="body"><span>${b}</span></div><div class="s">${s}</div>`; $('cos').appendChild(d);
+  const l = document.createElementNS(NS, 'path'); l.setAttribute('fill', 'none'); l.setAttribute('stroke', 'rgba(17,17,17,.4)'); $('lines').appendChild(l);
+  const h = document.createElementNS(NS, 'circle'); h.setAttribute('r', '9'); h.setAttribute('fill', 'rgba(255,138,31,.18)'); $('lines').appendChild(h);
+  const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '4'); c.setAttribute('fill', '#FF8A1F'); $('lines').appendChild(c);
+  return { d, l, h, c, v: d.querySelector('.body span'), g: 0, sy: null }; });
+
+// cursor + gaze, both damped so they glide
+let mx = innerWidth / 2, my = innerHeight / 2, dx = mx, dy = my, gx = 0, gy = 0;
+addEventListener('mousemove', (e) => { mx = e.clientX; my = e.clientY; });
+const v = new THREE.Vector3();
+let pS = 0, bend = 0, bendV = 0;
+function progress() {
+  const vh = innerHeight, y = lenis.scroll;
+  const ins = $('inside'), top = ins.offsetTop, len = ins.offsetHeight - vh;
+  if (y < top) return Math.min(1, y / vh);
+  return 1 + Math.min(1, (y - top) / len) * 2;
+}
+function frame(time) {
+  lenis.raf(time);
+  const t = time / 1000, vw = innerWidth, vh = innerHeight;
+  dx += (mx - dx) * .18; dy += (my - dy) * .18; $('dot').style.transform = `translate(${dx}px, ${dy}px)`;
+  gx += ((mx / vw - .5) * 2 - gx) * .05; gy += ((my / vh - .5) * 2 - gy) * .05;
+  const target = progress(); pS += (target - pS) * .09; if (SNAP) pS = target; const p = pS;
+  // scale the scene to the viewport height
+  // 20% smaller overall, and a further 20% smaller once the eye opens so the callouts stay clear
+  const s = Math.min(.92, vh / 900 * .84);
+  const k = poseEye(E, p, t, { x: gx, y: gy });
+  E.eye.scale.setScalar(s * (1 - .2 * k.open));
+  // the glass shell: wobbles in the hero, hugs as the eye turns, swells and pops as the muscles peel
+  // swell slowly over the first part of the peel, then dissolve: opacity eases out over a long stretch of scroll
+  const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const swell = sm(.95, 1.75, p), fade = sm(1.5, 2.15, p);
+  const reach = Math.tan(13 * Math.PI / 180) * 9 * (vw / vh) * 1.08 / s; // radius (in eye units) that touches the viewport sides
+  G.uniforms.uTime.value = t;
+  G.uniforms.uAmp.value = .1 - .04 * k.turn + .1 * swell;
+  G.mesh.scale.setScalar(s * (1.5 - .1 * k.turn + (reach - 1.4) * swell));
+  G.mesh.position.copy(E.eye.position);
+  G.mesh.rotation.set(t * .05, t * .07, 0);
+  G.mat.opacity = 1 - fade;
+  G.mat.depthWrite = fade < .05;
+  G.mesh.visible = fade < .999;
+  // the scene leaves upward with the next section
+  const exitY = Math.max(0, lenis.scroll - ($('inside').offsetTop + $('inside').offsetHeight - vh));
+  canvas.style.transform = `translateY(${-exitY}px)`;
+  if (exitY < vh) renderer.render(scene, cam); // the eye is off screen once the range has covered it
+  // inside-the-eye copy + steps
+  $('t1').classList.toggle('on', p > .75 && p < 2.2); $('t2').classList.toggle('on', p > .85 && p < 2.2);
+  $('s1').classList.toggle('on', p > .9 && p < 1.5); $('s2').classList.toggle('on', p >= 1.5 && p < 2.4); $('s3').classList.toggle('on', p >= 2.4);
+  // callouts in two clean columns
+  v.set(0, 0, 0); E.eye.localToWorld(v); v.project(cam); const cx = (v.x + 1) / 2 * vw; EYC = (1 - v.y) / 2 * vh;
+  const pts = C.map(([name, , , , off]) => { v.set(...off); E.parts[name].localToWorld(v); v.project(cam); return [(v.x + 1) / 2 * vw, (1 - v.y) / 2 * vh]; });
+  const cols = { l: [], r: [] }; pts.forEach((pt, i) => cols[pt[0] < cx ? 'l' : 'r'].push(i));
+  const ys = [];
+  for (const side of ['l', 'r']) { let last = 80; cols[side].sort((a, b) => pts[a][1] - pts[b][1]).forEach(i => { const y = Math.max(last + 96, Math.min(vh - 140, pts[i][1] - 20)); ys[i] = [side, y]; last = y; }); }
+  // each connector grows out of its value line ("omega-3 dha 250 mg"): a short level leader, then an eased curve to the part.
+  // it draws in and out with the same easing as the scroll, and the callouts glide to their slots instead of jumping
+  // scroll makes the strokes bend: the middle lags behind the scroll like a loose thread, then springs back straight
+  bendV += (Math.max(-46, Math.min(46, (lenis.velocity || 0) * 1.4)) - bend) * .1; bendV *= .8; bend += bendV;
+  if (CV) { connectorsAlt(pts, cx, vw, vh, k); } else
+  els.forEach((o, i) => { const on = k.open > .7 + i * .05; o.d.classList.toggle('on', on);
+    const [X, Y] = pts[i], [side, y] = ys[i], left = side === 'l';
+    o.sy = o.sy === null ? y : o.sy + (y - o.sy) * .14;
+    o.g += ((on ? 1 : 0) - o.g) * (on ? .07 : .14);
+    o.d.style.left = (left ? 40 : vw - 280) + 'px'; o.d.style.top = o.sy.toFixed(1) + 'px'; o.d.style.textAlign = left ? 'left' : 'right';
+    const w = o.v.offsetWidth, y0 = o.sy + o.v.offsetTop + o.v.offsetHeight / 2;
+    const x0 = left ? 40 + w + 40 : vw - 40 - w - 40, x1 = x0 + (left ? 24 : -24), mxc = x1 + (X - x1) * .5, b = bend * (.85 + .1 * i);
+    o.l.setAttribute('d', `M${x0} ${y0} H${x1} C${mxc} ${y0 + b} ${mxc} ${Y + b} ${X} ${Y}`);
+    const len = o.l.getTotalLength(), e = o.g * o.g * (3 - 2 * o.g);
+    o.l.style.strokeDasharray = `${len} ${len}`; o.l.style.strokeDashoffset = (len * (1 - e)).toFixed(1);
+    const dot = Math.max(0, (e - .85) / .15);
+    o.c.setAttribute('cx', X); o.c.setAttribute('cy', Y); o.c.setAttribute('r', (4 * dot).toFixed(2));
+    o.h.setAttribute('cx', X); o.h.setAttribute('cy', Y); o.h.setAttribute('r', (9 * dot).toFixed(2)); });
+  // the range: nav flips over the dark section, product images drift slowly against the scroll
+  const rr = $('range').getBoundingClientRect();
+  document.querySelector('nav').classList.toggle('inv', rr.top < 44 && rr.bottom > 44);
+  pars.forEach((el) => { const b = el.parentNode.getBoundingClientRect(); const d = (b.top + b.height / 2 - vh / 2) / vh;
+    el.style.transform = `translateY(${(d * 48).toFixed(1)}px)`; });
+  // gradient reveal + living gradient, drawn only while on screen
+  const hz = $('horizon').getBoundingClientRect();
+  const grr = $('grad').getBoundingClientRect();
+  RVP = clamp(-hz.top / (hz.height - vh));          // reveal progress, 0 → 1 (also tells the gradient below when to take over)
+  if (hz.top < vh && hz.bottom > -vh) rvDraw(RVP);
+  wg.style.opacity = (.5 * (grr.bottom < 0 ? 0 : clamp((vh * .5 - hz.top) / (hz.height - vh * .5)))).toFixed(3);
+  if (grr.top < vh && grr.bottom > 0) gfDraw(t);
+  const czr = $('cz').getBoundingClientRect();
+  if (czr.top < vh && czr.bottom > 0) { CZ.g.uniforms.uTime.value = t; CZ.g.mesh.rotation.set(t * .035, t * .05, t * .02); CZ.renderer.render(CZ.scene, CZ.cam); }
+  // specialists: photos drift at their own speeds
+  const tr = $('team').getBoundingClientRect();
+  if (tr.top < vh && tr.bottom > 0) phs.forEach((el) => { el.style.transform = `translateY(${(tr.top * +el.dataset.s).toFixed(1)}px)`; });
+  requestAnimationFrame(frame);
+}
+// ---------- footer CTA eye: the live random-eyes engine (rockbiter, random-eyes.vercel.app) in a frame.
+// It already does what a real eye does: follows the cursor with saccades and drift, blinks, narrows the pupil,
+// and turns when you drag it. The page only feeds it the cursor from the whole section, lazy-loads it,
+// freezes it off screen, frames it wider and warms the skin a touch so it sits on the marigold-to-grey gradient.
+const EW = $('eyewrap'); let eyeWin = null, eyeFrozen = false;
+function eyeReady(f) {
+  const w = f.contentWindow, a = w.__eyeApp;
+  if (!a || !a.started) return setTimeout(() => eyeReady(f), 150);
+  eyeWin = w;
+  const r = JSON.parse(JSON.stringify(a.targetParams));
+  r.skin.color = '#a06c48';           // a step lighter than the default brown: the page multiplies it warmer
+  r.camera.distance = 640;            // smaller, so the whole slab sits inside its bubble
+  a.transitionTo(r, .01);
+  setTimeout(() => EW.classList.add('on'), 500);
+}
+new IntersectionObserver(([en]) => {
+  if (en.isIntersecting && !EW.firstChild) {
+    const f = document.createElement('iframe'); f.title = 'Oclea eye'; f.src = 'eye-engine.html?intro=0&gui=0';
+    f.addEventListener('load', () => eyeReady(f)); EW.appendChild(f);
+  }
+  const a = eyeWin && eyeWin.__eyeApp;
+  if (a && a.frozen !== !en.isIntersecting) a.toggleFrozen();
+}, { rootMargin: '50% 0px' }).observe($('cz'));
+// the eye watches the cursor anywhere in the section, not only over its frame
+$('cz').addEventListener('mousemove', (e) => {
+  if (!eyeWin || e.target.closest('#eyewrap')) return;
+  const r = EW.getBoundingClientRect();
+  eyeWin.dispatchEvent(new eyeWin.PointerEvent('pointermove', { clientX: e.clientX - r.left, clientY: e.clientY - r.top }));
+});
+// the CTA bubble: the hero's fluid shape, but milky and watery: no transmission (nothing to refract over the iframe),
+// a thin white body, a soft sheen at the rim, clearcoat and a touch of iridescence for the wet highlights
+const CZ = (() => { const cv = $('czglass'), o = buildScene(cv, { w: 1000, h: 1000 }); cv.style.width = cv.style.height = '';
+  const g = createGlass(), m = g.mat; Object.assign(m, { transmission: 0, opacity: .2, roughness: .05, clearcoat: 1, clearcoatRoughness: .03,
+    iridescence: .55, sheen: 1, sheenRoughness: .35, envMapIntensity: 1.7, depthWrite: false });
+  m.sheenColor = new THREE.Color('#ffffff'); m.color = new THREE.Color('#ffffff'); m.opacity = 1;
+  // water, not frosted plastic: almost clear in the middle, the body thickens to milky white towards the rim (fresnel)
+  const pre = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { pre(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      float fres = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.), .35 * fres);
+      gl_FragColor.a = clamp(.6 * fres * fres + .55 * max(0., gl_FragColor.r - .9), 0., .75);`); };
+  g.uniforms.uAmp.value = .13; g.uniforms.uFreq.value = .9; g.mesh.scale.setScalar(1.62); o.scene.add(g.mesh); return { ...o, g }; })();
+// ---------- connector studies. 1: annotation, a ring on each part, a 45° leader and a shelf the label sits on, close to the eye.
+// 2: index, a fine vertical drop from each part to a row of labels along the bottom, ordered left to right so no line crosses
+let EYC = 0;
+const Q = new URLSearchParams(location.search), CV = +(Q.get('cv') ?? 5), SNAP = !!Q.get('shot');
+if (SNAP) document.head.insertAdjacentHTML('beforeend', '<style>*, *::before, *::after { transition: none !important; } .dot { display: none; }</style>');
+function connectorsAlt(pts, cx, vw, vh, k) {
+  if (CV >= 3) return connectorsCalm(pts, cx, vw, vh, k);
+  const order = pts.map((p, i) => i).sort((a, b) => pts[a][0] - pts[b][0]);
+  let slot = [];
+  if (CV === 1) {
+    for (const side of [-1, 1]) { let last = 150; order.filter((i) => (pts[i][0] < cx ? -1 : 1) === side).sort((a, b) => pts[a][1] - pts[b][1])
+      .forEach((i) => { const y = Math.max(last + 118, Math.min(vh - 150, pts[i][1] - 40)); slot[i] = [side, y]; last = y; }); }
+  } else {
+    order.forEach((i, j) => { slot[i] = vw * (.1 + j * .18); }); // an even index across the page, in the parts' left-to-right order
+  }
+  els.forEach((o, i) => { const on = k.open > .7 + i * .05; o.d.classList.toggle('on', on);
+    o.g += ((on ? 1 : 0) - o.g) * (on ? .07 : .14); if (SNAP) o.g = on ? 1 : 0; const e = o.g * o.g * (3 - 2 * o.g), [X, Y] = pts[i];
+    o.l.setAttribute('stroke', 'rgba(17,17,17,.32)'); o.h.setAttribute('fill', 'none'); o.h.setAttribute('stroke', 'rgba(17,17,17,.45)');
+    if (CV === 1) {
+      const [side, ty] = slot[i]; o.sy = o.sy === null || SNAP ? ty : o.sy + (ty - o.sy) * .14;
+      // the shelf always starts clear of the eye (vh * .38 from its centre), so labels never sit over the muscles
+      const shelf = o.sy, d = Math.max(36, Math.abs(Y - shelf)), xk = X + side * d, edge = cx + side * vh * .38,
+        x1 = side < 0 ? Math.min(xk, edge) : Math.max(xk, edge), x2 = x1 + side * 232;
+      o.l.setAttribute('d', `M${X + side * 7} ${Y - 7 * Math.sign(Y - shelf || 1)} L${xk} ${shelf} H${x2}`);
+      const bh = o.d.offsetHeight; o.d.style.top = (shelf - bh - 10).toFixed(1) + 'px';
+      o.d.style.left = (side < 0 ? x2 : x1 + 8) + 'px'; o.d.style.textAlign = 'left';
+    } else {
+      const lx = slot[i], ly = vh - 214; o.sy = 0;
+      o.l.setAttribute('d', `M${X} ${Y + 8} V${ly - 76} C${X} ${ly - 50} ${lx} ${ly - 56} ${lx} ${ly - 30} V${ly - 12}`);
+      o.d.style.top = ly + 'px'; o.d.style.left = lx + 'px'; o.d.style.textAlign = 'left';
+    }
+    const len = o.l.getTotalLength(); o.l.style.strokeDasharray = `${len} ${len}`; o.l.style.strokeDashoffset = (len * (1 - e)).toFixed(1);
+    const dot = Math.max(0, (e - .85) / .15);
+    o.c.setAttribute('cx', X); o.c.setAttribute('cy', Y); o.c.setAttribute('r', (3 * dot).toFixed(2));
+    o.h.setAttribute('cx', X); o.h.setAttribute('cy', Y); o.h.setAttribute('r', (7 * dot).toFixed(2)); });
+}
+// 3 · focus: one connector at a time. the active part gets the label (left column, centred) and a single soft curve;
+//     the other parts rest as small quiet rings. the active part steps on with the scroll once the eye is open
+// 4 · legend: no lines at all. each part carries a small numbered ring; a compact numbered legend sits bottom-left
+// 5 · legend + detail: the numbered legend on the left, and on the right the active part's dose large, its product and
+//     where to find it; the active part steps on with the scroll and its ring fills marigold
+// 6 · orbit: a hairline ring round the eye; each part sends one short straight lead to the ring and its label sits just
+//     outside, spread round the dial so nothing crowds
+const PROD = [['mist', 'tear mist', 'omega-3 dha', '250 mg'], ['drops', 'night drops', 'bilberry', '80 mg'], ['tablets', 'lens tablets', 'vitamin c + e', '250 mg'],
+  ['softgels', 'softgels', 'lutein + zeaxanthin', '12 mg'], ['kit', 'the routine', 'vitamin a', '900 µg']];
+let panel = null, ring = null;
+function connectorsCalm(pts, cx, vw, vh, k) {
+  if (CV === 6) return connectorsOrbit(pts, cx, vw, vh, k);
+  const act5 = SNAP ? (+Q.get('ai') || 1) : Math.min(4, Math.floor(clamp((pS - 2.45) / .5) * 5));
+  if (CV === 5 && !panel) { panel = document.createElement('div'); panel.className = 'co-panel'; $('cos').appendChild(panel); }
+  const act = SNAP ? (+Q.get('ai') || 1) : Math.min(4, Math.floor(clamp((pS - 2.45) / .5) * 5));
+  els.forEach((o, i) => { const open = k.open > .7 + i * .05, [X, Y] = pts[i];
+    o.g += ((open ? 1 : 0) - o.g) * .08; if (SNAP) o.g = open ? 1 : 0; const e = o.g * o.g * (3 - 2 * o.g);
+    o.h.setAttribute('fill', 'none'); o.h.setAttribute('stroke', 'rgba(17,17,17,.35)'); o.l.setAttribute('stroke', 'rgba(17,17,17,.28)');
+    o.c.setAttribute('cx', X); o.c.setAttribute('cy', Y); o.h.setAttribute('cx', X); o.h.setAttribute('cy', Y);
+    if (!o.t) { o.t = document.createElementNS(NS, 'text'); o.t.setAttribute('text-anchor', 'middle'); o.t.setAttribute('dominant-baseline', 'central');
+      o.t.setAttribute('font-size', '10'); o.t.setAttribute('fill', '#111'); o.t.textContent = String(i + 1).padStart(2, '0'); $('lines').appendChild(o.t); }
+    if (CV === 3) {
+      const on = open && i === act; o.d.classList.toggle('on', on); o.t.style.display = 'none';
+      o.c.setAttribute('r', (on ? 4 : 2.5) * e); o.h.setAttribute('r', (on ? 10 : 6) * e); o.h.setAttribute('stroke-opacity', on ? 1 : .6);
+      if (on) { const ty = vh / 2 - 40; o.d.style.left = '40px'; o.d.style.top = ty + 'px'; o.d.style.textAlign = 'left';
+        const y0 = ty + o.v.offsetTop + o.v.offsetHeight / 2, x0 = 40 + o.v.offsetWidth + 32, x1 = x0 + 40, m = x1 + (X - 10 - x1) * .5;
+        o.l.setAttribute('d', `M${x0} ${y0} H${x1} C${m} ${y0} ${m} ${Y} ${X - 10} ${Y}`); const len = o.l.getTotalLength();
+        o.l.style.strokeDasharray = `${len} ${len}`; o.l.style.strokeDashoffset = (len * (1 - e)).toFixed(1); }
+      else { o.l.style.strokeDashoffset = o.l.getTotalLength() || 9999; }
+    } else {
+      o.l.style.strokeDashoffset = o.l.getTotalLength() || 9999; o.c.setAttribute('r', 0);
+      o.h.setAttribute('r', 11 * e); o.h.setAttribute('fill', 'rgba(255,255,255,.75)'); o.h.setAttribute('stroke', 'rgba(17,17,17,.4)');
+      o.t.setAttribute('x', X); o.t.setAttribute('y', Y); o.t.style.display = ''; o.t.style.opacity = e;
+      o.d.classList.toggle('on', open); o.d.style.left = '40px'; o.d.style.top = (vh / 2 - 150 + i * 60) + 'px'; o.d.style.textAlign = 'left';
+      if (CV === 5) { const a = i === act5; o.d.style.opacity = open ? (a ? 1 : .42) : '';
+        o.h.setAttribute('fill', a ? '#FF8A1F' : 'rgba(255,255,255,.75)'); o.h.setAttribute('stroke', a ? '#FF8A1F' : 'rgba(17,17,17,.4)'); o.t.setAttribute('fill', a ? '#fff' : '#111');
+        if (a && panel && panel.dataset.i !== String(i)) { const [img, name, nut, dose] = PROD[i]; panel.dataset.i = i;
+          panel.innerHTML = `<span class="label">in the formula · ${String(i + 1).padStart(2, '0')} / 05</span><div class="pd">${dose}</div><div class="pn">${nut}</div>
+            <p class="ps">${o.d.querySelector('.s').textContent}</p>
+            <span class="pf">found in ${name} <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>`; }
+        if (panel) panel.classList.toggle('on', k.open > .8); }
+      o.d.querySelector('.s').style.display = 'none';
+      if (!o.d.dataset.n) { o.d.dataset.n = 1; o.d.querySelector('.label').textContent = String(i + 1).padStart(2, '0') + '  ' + o.d.querySelector('.label').textContent; }
+    } });
+}
+function connectorsOrbit(pts, cx, vw, vh, k) {
+  const cy = EYC - vh * .085, Rr = vh * .4, D = Math.PI / 180;   // the group's origin sits a little below the eyeball's visual centre
+  if (!ring) { ring = document.createElementNS(NS, 'circle'); ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', 'rgba(17,17,17,.16)'); $('lines').prepend(ring); }
+  const ko = SNAP ? 1 : clamp((k.open - .6) / .4); ring.setAttribute('cx', cx); ring.setAttribute('cy', cy); ring.setAttribute('r', Rr);
+  { const c = 2 * Math.PI * Rr; ring.style.strokeDasharray = `${c} ${c}`; ring.style.strokeDashoffset = (c * (1 - ko * ko * (3 - 2 * ko))).toFixed(1); }
+  // natural angle of each part from the eye's centre, then spread to at least 26° apart
+  const ang = pts.map(([X, Y]) => Math.atan2(Y - cy, X - cx)), ord = ang.map((a, i) => i).sort((a, b) => ang[a] - ang[b]), A = ord.map((i) => ang[i]);
+  for (let it = 0; it < 40; it++) for (let j = 1; j < A.length; j++) { const gap = A[j] - A[j - 1]; if (gap < 26 * D) { const m = (26 * D - gap) / 2; A[j - 1] -= m; A[j] += m; } }
+  // keep labels off the top and bottom of the dial (they would run off screen): fold into the side arcs
+  const side = (a) => { const s = Math.sin(a), c = Math.cos(a), lim = Math.sin(56 * D); return Math.abs(s) <= lim ? a : Math.atan2(Math.sign(s) * lim, Math.sign(c || 1) * Math.cos(56 * D)); };
+  const at = []; ord.forEach((i, j) => { at[i] = side(A[j]); });
+  els.forEach((o, i) => { const open = k.open > .7 + i * .05, [X, Y] = pts[i];
+    o.g += ((open ? 1 : 0) - o.g) * .08; if (SNAP) o.g = open ? 1 : 0; const e = o.g * o.g * (3 - 2 * o.g);
+    if (o.t) o.t.style.display = 'none';
+    const c = Math.cos(at[i]), sn = Math.sin(at[i]), px = cx + Rr * c, py = cy + Rr * sn, dx = px - X, dy = py - Y, dl = Math.hypot(dx, dy) || 1;
+    o.l.setAttribute('stroke', 'rgba(17,17,17,.32)'); o.l.setAttribute('d', `M${X + dx / dl * 8} ${Y + dy / dl * 8} L${px} ${py}`);
+    const len = o.l.getTotalLength(); o.l.style.strokeDasharray = `${len} ${len}`; o.l.style.strokeDashoffset = (len * (1 - e)).toFixed(1);
+    o.h.setAttribute('cx', X); o.h.setAttribute('cy', Y); o.h.setAttribute('r', 7 * e); o.h.setAttribute('fill', 'none'); o.h.setAttribute('stroke', 'rgba(17,17,17,.45)');
+    o.c.setAttribute('cx', px); o.c.setAttribute('cy', py); o.c.setAttribute('r', 3.5 * e);
+    o.d.classList.toggle('on', open); o.d.style.textAlign = c < 0 ? 'right' : 'left';
+    const lx = cx + (Rr + 20) * c, ly = cy + (Rr + 20) * sn, w = o.d.offsetWidth, h = o.d.offsetHeight;
+    o.d.style.left = (c < 0 ? lx - w : lx) + 'px'; o.d.style.top = (ly - h / 2 + sn * h * .35) + 'px'; });
+}
+// image-grid studies for the specialists: [left @1440, top, width, aspect, radius]
+{ const TG = {
+    1: [[44, 110, 420, null, '4px'], [1084, 486, 180, '4 / 5', '4px'], [1150, 112, 246, '3 / 4', '4px'], [44, 790, 290, '4 / 3', '4px'], [940, 820, 330, '16 / 10', '4px']],
+    2: [[44, 84, 280, '4 / 5', '140px 140px 6px 6px'], [1030, 512, 196, '3 / 4', '999px'], [1170, 80, 226, '3 / 4', '113px 113px 6px 6px'], [150, 750, 280, '4 / 5', '140px 140px 6px 6px'], [770, 790, 290, '1 / 1', '50%']] };
+  const v = TG[Q.get('tg') || 2];
+  if (v) { $('team').classList.add('bare'); document.querySelectorAll('.team .ph').forEach((el, i) => { const [l, t, w, ar, r] = v[i], img = el.querySelector('img');
+    el.style.left = l === 44 ? '44px' : (l / 14.4).toFixed(3) + 'vw'; el.style.top = t + 'px'; el.style.width = w + 'px';
+    img.style.aspectRatio = ar || ''; img.style.objectFit = 'cover'; img.style.objectPosition = ['50% 40%', '50% 30%', '55% 45%', '35% 50%', '50% 45%'][i]; img.style.borderRadius = r; el.querySelector('.fr').style.borderRadius = r; }); }
+}
+// screenshot helper: ?shot=<section id>&f=<0..1 through the section>
+if (Q.get('shot')) { document.querySelectorAll('.rv').forEach((e) => { e.style.transition = 'none'; e.classList.add('on'); });
+  // headless Chrome draws nothing once the page scrolls, so the page is slid up instead and the scroll value faked
+  setTimeout(() => {   // after the carousel, fonts and images have settled the layout
+  const e = $(Q.get('shot')), pageTop = (el) => el.getBoundingClientRect().top + scrollY, y = pageTop(e);
+  let Y = y + (+Q.get('f') || 0) * Math.max(0, e.offsetHeight - innerHeight) + (+Q.get('o') || 0);
+  lenis.stop(); Object.defineProperty(lenis, 'scroll', { get: () => Y });
+  document.querySelector('main').style.transform = `translateY(${-Y}px)`;
+  // sticky layers cannot stick without a real scroll: the one this view needs is pinned to the viewport top by hand
+  const pin = document.querySelector(Q.get('shot') === 'inside' ? '.inside .pin' : '.gfwrap'), dz = { v: 0 };
+  if (Q.get('shot') !== 'inside') document.querySelector('.hz-pin').style.display = 'none'; $('grad').style.overflow = 'visible'; document.documentElement.style.background = document.body.style.background = '#FBA650';
+  const want = -(Y - y), fix = () => { const got = e.getBoundingClientRect().top; if (Math.abs(got - want) > .5) { Y += got - want;
+      document.querySelector('main').style.transform = `translateY(${-Y}px)`; }
+    const pt = pin.getBoundingClientRect().top; if (Math.abs(pt) > .5) { dz.v -= pt; pin.style.transform = `translateY(${dz.v}px)`; } };
+  fix(); setInterval(fix, 150); }, 600); }
+// ---------- quote → specialists: gradient reveal (Kairo preset). A 240px canvas holds a distance field to one soft
+// arched edge, edge(x) = base + height * gaussian(x), coloured from a Catmull-Rom LUT; the browser upscales it (silky),
+// static grain on top. The marigold rises from the bottom while the horizon section scrolls through.
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+let RVP = 0;
+const crm = (p0, p1, p2, p3, t) => .5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const lutOf = (stops, fadeFrom = 1) => { const S = stops.map(([t, h]) => [t, hex(h)]), L = new Uint8ClampedArray(512 * 4);
+  for (let i = 0; i < 512; i++) { const u = i / 511; let k = 0; while (k < S.length - 2 && u > S[k + 1][0]) k++;
+    const t = (u - S[k][0]) / (S[k + 1][0] - S[k][0]);
+    for (let c = 0; c < 3; c++) L[i * 4 + c] = crm(S[Math.max(0, k - 1)][1][c], S[k][1][c], S[k + 1][1][c], S[Math.min(S.length - 1, k + 2)][1][c], t);
+    const al = u < fadeFrom ? 1 : 1 - (u - fadeFrom) / (1 - fadeFrom); L[i * 4 + 3] = 255 * al * al * (3 - 2 * al); }
+  return L; };
+const RV = {
+  // last column is the band width: wider than Kairo's so the edge melts into the grey instead of cutting in
+  // last column is the band width as a share of the screen: ~.3 of a 900px screen = a 250-280px soft edge
+  // columns: progress, edge base, arch height, arch width, band width. the arch is taller mid-way (more visible curve),
+  // then flattens to a straight line before it leaves the top; band ~.26 of the screen (~230px soft edge)
+  K: [[0.00, 1.40, .00, .30, .2], [0.12, 0.92, .02, .28, .19], [0.30, 0.56, .26, .26, .19], [0.55, 0.24, .42, .26, .19], [0.72, -0.04, .40, .27, .19], [0.86, -0.16, .26, .30, .19], [1.00, -0.45, .02, .35, .19]],
+  // one colour only, like the footer in reverse: the light marigold of the section below melts into the page grey,
+  // lighter as it rises, no extra tones (0 = the living gradient's first colour, 1 = page grey)
+  lut: lutOf([[0, '#F7B27A'], [.25, '#F8BE91'], [.5, '#F5CDB0'], [.72, '#EDDACD'], [.88, '#E7E0DC'], [1, '#E3E3E3']], .5),
+};
+RV.params = (p) => { const K = RV.K; p = clamp(p); let i = 0; while (i < K.length - 2 && p > K[i + 1][0]) i++;
+  const t = (p - K[i][0]) / (K[i + 1][0] - K[i][0]), o = [];
+  for (let j = 1; j < 5; j++) o.push(crm(K[Math.max(0, i - 1)][j], K[i][j], K[i + 1][j], K[Math.min(K.length - 1, i + 2)][j], t));
+  o[1] = Math.max(0, o[1]); o[2] = Math.max(.05, o[2]); return o; };
+const wg = document.querySelector('.wgrain'), rvEl = $('hzReveal'), rvCtx = rvEl.getContext('2d'); let rvImg = null, rvLast = -1;
+const rvSize = () => { const w = 240, h = Math.max(90, Math.round(w * (innerWidth > 0 && innerHeight > 0 ? innerHeight / innerWidth : .625))); /* the window can be 0 wide for a moment while it resizes */ rvEl.width = w; rvEl.height = h; rvImg = rvCtx.createImageData(w, h); rvLast = -1; };
+function rvDraw(hp) { const p = 1 - hp; if (Math.abs(p - rvLast) < 1e-4) return; rvLast = p;
+  const w = rvEl.width, h = rvEl.height, D = rvImg.data, L = RV.lut, A = innerWidth / innerHeight, [c, a, sg, W] = RV.params(p);
+  for (let x = 0; x < w; x++) {
+    const X = (x + .5) / w - .5, gg = Math.exp(-X * X / (2 * sg * sg)), e = c + a * gg, de = a * gg * (-X / (sg * sg)), k = 1 / Math.sqrt(1 + (de / A) * (de / A)), inv = k / (W * (1 + .45 * gg));
+    for (let y = 0; y < h; y++) { let u = .5 + ((y + .5) / h - e) * inv; u = u < 0 ? 0 : u > 1 ? 1 : u;
+      const li = (u * 511 | 0) * 4, o = ((h - 1 - y) * w + x) * 4; D[o] = L[li]; D[o + 1] = L[li + 1]; D[o + 2] = L[li + 2]; D[o + 3] = L[li + 3]; } }
+  rvCtx.putImageData(rvImg, 0, 0); }
+rvSize(); addEventListener('resize', rvSize);
+
+// ---------- specialists → footer: a living gradient. Same low-res-canvas trick: a 120px-wide field in page space,
+// a vertical marigold ramp plus four soft light pools that drift slowly, upscaled; static grain sits on top.
+const gfEl = $('gfield'), gfCtx = gfEl.getContext('2d'); let gfImg = null;
+const GF = { lut: lutOf([[0, '#F7B27A'], [.16, '#FFA552'], [.36, '#FF962F'], [.5, '#F4A268'], [.66, '#EFA066'], [.82, '#F2B183'], [.92, '#F7CDA6'], [1, '#F3DCC4']]),
+  pools: [ // colour, strength (+ lifts, - deepens), size, drift speed, phase
+    [[255, 236, 210], .8, .36, .16, 0], [[200, 70, 6], -.45, .34, .12, 2.1], [[255, 150, 104], .6, .3, .2, 4.2], [[255, 214, 160], .55, .26, .24, 1.3], [[226, 96, 18], -.35, .3, .14, 5.4]] };
+const gfSize = () => { const w = 120, h = Math.round(w * innerHeight / innerWidth); gfEl.width = w; gfEl.height = h; gfImg = gfCtx.createImageData(w, h); };
+function gfDraw(t) {
+  const w = gfEl.width, h = gfEl.height, D = gfImg.data, L = GF.lut, gr = $('grad').getBoundingClientRect(), vh = innerHeight, A = innerWidth / vh;
+  const ov = vh * .7, pin = $('gfwrap').getBoundingClientRect().top; // where the sticky canvas sits right now (0 while pinned)
+  const P = GF.pools.map(([c, s, r, sp, ph], i) => [c, s, r, .5 + .42 * Math.sin(t * sp + ph), (i + .5) / GF.pools.length + .14 * Math.sin(t * sp * .8 + ph * 1.7)]);
+  for (let y = 0; y < h; y++) {
+    const pageY = pin + (y + .5) / h * vh - gr.top, g = clamp(pageY / gr.height); // 0 top of the gradient → 1 footer
+    const fr = clamp((RVP - .86) / .14), fa = SNAP ? 1 : pageY < 0 ? 0 : fr, a8 = 255 * fa * fa * (3 - 2 * fa); // takes over only once the reveal is complete
+    const fadeIn = clamp((pageY - ov) / (vh * .6)); // pools ease in after the overlap so the reveal hands over seamlessly
+    for (let x = 0; x < w; x++) {
+      const li = (g * 511 | 0) * 4; let r = L[li], gg = L[li + 1], b = L[li + 2];
+      const X = (x + .5) / w;
+      for (const [c, s, rad, px, py] of P) {
+        const dx = (X - px) * A, dy = (g - py) * gr.height / vh, f = Math.exp(-(dx * dx + dy * dy) / (2 * rad * rad)) * Math.abs(s) * fadeIn;
+        r += (c[0] - r) * f; gg += (c[1] - gg) * f; b += (c[2] - b) * f; }
+      const o = (y * w + x) * 4; D[o] = r; D[o + 1] = gg; D[o + 2] = b; D[o + 3] = a8; } }
+  gfCtx.putImageData(gfImg, 0, 0); }
+gfSize(); addEventListener('resize', gfSize);
+const phs = [...document.querySelectorAll('.team .ph')];
+// list item ↔ photo: hovering either one lights up its pair
+document.querySelectorAll('.help a, .team .ph').forEach((el) => {
+  const i = el.dataset.i, pair = document.querySelectorAll(`[data-i="${i}"]`);
+  el.addEventListener('mouseenter', () => { $('team').classList.add('hov'); pair.forEach((p) => p.classList.add('hi')); });
+  el.addEventListener('mouseleave', () => { $('team').classList.remove('hov'); pair.forEach((p) => p.classList.remove('hi')); });
+});
+const pars = [...document.querySelectorAll('.card .par')];
+// blur-up reveals, staggered within each group
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .18 });
+document.querySelectorAll('.rv').forEach((el) => { const sib = [...el.parentNode.children].filter((c) => c.classList.contains('rv'));
+  el.style.transitionDelay = sib.indexOf(el) * .12 + 's'; io.observe(el); });
+requestAnimationFrame(frame);
+
+// proof: put the top of the "2" in 2.4x on the photo's top edge (glyph top, not the line box), measured from the live font
+document.fonts.ready.then(() => { const el = $('pfHero'), cs = getComputedStyle(el), c = document.createElement('canvas').getContext('2d');
+  c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const m = c.measureText('2.4x'), lh = parseFloat(cs.lineHeight);
+  el.style.marginTop = `${-((lh - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent)}px`; });
+
+
+// member stories carousel: five members; the selected one sits in the middle (dark, taller, its jar turning once every 24s),
+// one neighbour each side. click a side card, use the arrows, or wait: it moves on every 7s and pauses while you hover
+{ const TV = [
+    { name: 'maya okafor', meta: '34 · product designer, london', av: 'portrait-amber', prod: 'softgels', q: 'i stopped squinting at my screen by week three. my optician noticed before i did.', m: 'eye strain at 6pm', a: 7, b: 2 },
+    { name: 'daniel reyes', meta: '41 · night nurse, lisbon', av: 'face-band', prod: 'drops', q: 'the night drops are the only thing that fixed my glare when i drive home after a shift.', m: 'night glare', a: 6, b: 2 },
+    { name: 'lena fischer', meta: '52 · editor, berlin', av: 'face-light', prod: 'mist', q: 'tear mist lives on my desk. two sprays and the sting from a long edit is gone.', m: 'dry-eye sting', a: 5, b: 1 },
+    { name: 'aiko tanaka', meta: '29 · developer, osaka', av: 'hero-eye', prod: 'gummies', q: 'i forget i am taking them, which is the point. my eyes feel less tired at night.', m: 'tired eyes at 6pm', a: 6, b: 3 },
+    { name: 'noor haddad', meta: '38 · pharmacist, dubai', av: 'profile-eye', prod: 'tablets', q: 'i read labels for a living. this is the first one i trust, and my lens check agrees.', m: 'glare halos', a: 5, b: 2 },
+  ];
+  const wrap = $('tvCards'), N = TV.length, DUR = 7000; let W = 440, STEP = 456, CX = 456;
+  // card width follows the viewport (460px at 1440, up to 640px on a large screen), the selected card stays centred
+  const size = () => { const ww = wrap.clientWidth; W = Math.round(Math.min(640, Math.max(460, ww * .345))); STEP = W + 18; CX = (ww - W) / 2; wrap.style.setProperty('--cw', W + 'px'); };
+  size();
+  const cards = TV.map((m, k) => { const c = document.createElement('div'); c.className = 'tv-card';
+    c.innerHTML = `<div class="tv-jar" aria-hidden="true"><i style="background-image:url(img/products/turn/${m.prod}-90.webp)"></i><i style="background-image:url(img/products/turn/${m.prod}-90.webp);opacity:0"></i></div>
+      <div class="tv-top"><div class="av"><img src="img/photos/${m.av}.jpg" alt="${m.name}"></div><div><span class="tv-s20">${m.name}</span><span class="label">${m.meta}</span></div></div>
+      <p class="tv-q">${m.q}</p><div class="tv-metric"><span class="label">${m.m}</span><span class="d36">${m.a} → <b>${m.b}</b></span></div>`;
+    c.addEventListener('click', () => go(k)); wrap.appendChild(c); return c; });
+  let cur = 0, prevD = cards.map(() => 0), t0 = performance.now(), paused = false, pauseAt = 0, turn0 = performance.now();
+  function place() { cards.forEach((c, k) => {
+      let d = ((k - cur) % N + N) % N; if (d > N / 2) d -= N;          // -2..2 around the selected card
+      c.classList.toggle('jump', Math.abs(d - prevD[k]) > 1);           // cards wrapping round the back move instantly, unseen
+      c.classList.toggle('far', Math.abs(d) > 1); c.classList.toggle('sel', d === 0);
+      c.style.transform = `translateX(${CX + d * STEP}px)`; prevD[k] = d; });
+    requestAnimationFrame(() => cards.forEach((c) => c.classList.remove('jump'))); }
+  function go(k) { k = ((k % N) + N) % N; if (k === cur) return; cur = k; t0 = performance.now(); turn0 = performance.now(); place();
+    $('tvCount').textContent = `${String(k + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`; }
+  $('tvPrev').addEventListener('click', () => go(cur - 1)); $('tvNext').addEventListener('click', () => go(cur + 1));
+  $('quote').addEventListener('mouseenter', () => { paused = true; pauseAt = performance.now(); });
+  $('quote').addEventListener('mouseleave', () => { paused = false; t0 += performance.now() - pauseAt; });
+  place(); addEventListener('resize', () => { size(); place(); });
+  const pos = (f) => `${((f % 15) / 14 * 100).toFixed(4)}% ${(Math.floor(f / 15) / 5 * 100).toFixed(4)}%`;
+  (function tick(now) {
+    const r = $('quote').getBoundingClientRect();
+    if (r.top < innerHeight && r.bottom > 0) {
+      // the selected jar turns once every 24s, crossfading between its 90 frames; the others rest on their front view
+      const jar = cards[cur].querySelector('.tv-jar'), [L0, L1] = jar.children;
+      const p = ((now - turn0) / 24000 * 90) % 90, f0 = Math.floor(p), f1 = (f0 + 1) % 90;
+      L0.style.backgroundPosition = pos(f0); L1.style.backgroundPosition = pos(f1); L1.style.opacity = (p - f0).toFixed(3);
+      jar.style.transform = `translateY(${(Math.sin(now / 1000 * Math.PI * 2 / 7) * 5).toFixed(2)}px)`;
+      cards.forEach((c, k) => { if (k !== cur) { const [a, b] = c.querySelector('.tv-jar').children; a.style.backgroundPosition = '0% 0%'; b.style.opacity = 0; c.querySelector('.tv-jar').style.transform = ''; } });
+      if (!paused) { const q = (now - t0) / DUR; $('tvBar').style.width = `${Math.min(1, q) * 100}%`; if (q >= 1) go(cur + 1); }
+    } else t0 = now;
+    requestAnimationFrame(tick); })(performance.now());
+}
+</script></body></html>

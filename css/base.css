@@ -1,0 +1,50 @@
+@font-face { font-family: "Neue Montreal"; src: url("../fonts/neuemontreal-regular.otf") format("opentype"); font-weight: 400; }
+@font-face { font-family: "Neue Montreal"; src: url("../fonts/neuemontreal-medium.otf") format("opentype"); font-weight: 500; }
+
+:root {
+  --ink: #111111;
+  --paper: #F2F2F2;
+  --amber: #F07A1F;        /* UI accent only */
+  --amber-soft: #F6B07A;
+  --cream: #FFF3E6;
+  --deep: #140C07;
+  --muted: rgba(17,17,17,.6);
+  --muted-w: rgba(255,255,255,.62);
+  --line-w: rgba(255,255,255,.22);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 900px; overflow: hidden; }
+body { font-family: "Neue Montreal", sans-serif; font-weight: 400; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+
+/* four type styles + label */
+.display { font-size: 112px; line-height: 104px; letter-spacing: -0.035em; font-weight: 400; }
+.h2 { font-size: 56px; line-height: 60px; letter-spacing: -0.025em; font-weight: 400; }
+.item { font-size: 24px; line-height: 28px; letter-spacing: -0.01em; font-weight: 400; }
+.body { font-size: 16px; line-height: 22px; }
+.label { font-size: 14px; line-height: 18px; opacity: .6; }
+
+.frame { position: absolute; inset: 0; overflow: hidden; }
+.layer { position: absolute; inset: 0; }
+canvas.fill { position: absolute; inset: 0; width: 1440px; height: 900px; }
+
+/* nav */
+.nav { position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 88px; padding: 0 40px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; color: #fff; }
+.nav.dark { color: var(--ink); }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 24px; letter-spacing: -0.02em; font-weight: 500; }
+.logo svg { width: 28px; height: 28px; }
+.links { display: flex; gap: 32px; font-size: 15px; }
+.nav-r { justify-self: end; display: flex; align-items: center; gap: 24px; font-size: 15px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 500; }
+.nav.dark .chip { background: var(--ink); color: #fff; }
+.chip svg, .cta svg { width: 16px; height: 16px; }
+
+/* one CTA style: text + arrow, marker hover */
+.cta { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; padding: 6px 2px; border-bottom: 1px solid currentColor; }
+.cta.primary { padding: 0 20px; height: 52px; border: 0; border-radius: 8px; background: var(--amber); color: #fff; }
+
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* blur-up reveal */
+.rv { opacity: 0; transform: translateY(24px); filter: blur(10px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1), filter .9s ease; }
+.rv.on { opacity: 1; transform: none; filter: blur(0); }
